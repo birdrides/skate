@@ -104,10 +104,9 @@ inline fun <reified T : Any> Jdbi.queryRaw(
  * limit set, for a performance improvement when only the first row is needed.
  *
  * The statement is fully re-generated from the [SelectStatement.query] AST rather than string-patching
- * [SelectStatement.sql]. The JDBI query path executes [SelectStatement.sql] directly, so the limit has
- * to reach that string; regenerating (instead of appending) keeps clause ordering correct even if the
- * grammar later grows clauses that follow `LIMIT` (e.g. `FOR UPDATE`). When no AST is present the
- * statement is returned unchanged, since the limit cannot be applied safely.
+ * [SelectStatement.sql].  The JDBI query path executes [SelectStatement.sql] directly, so the limit has
+ * to reach that string; regenerating (instead of appending) keeps clause ordering correct.  When no AST
+ * is present the statement is returned unchanged, since the limit cannot be applied safely.
  */
 fun SelectStatement.limitOne(): SelectStatement =
   if (query != null && query.limitNumber == null) {
