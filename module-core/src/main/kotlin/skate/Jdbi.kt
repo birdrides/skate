@@ -8,6 +8,7 @@ import org.jdbi.v3.core.result.ResultBearing
 import org.jdbi.v3.core.result.ResultIterable
 import org.jdbi.v3.core.statement.SqlStatement
 import skate.generator.DeleteStatement
+import skate.generator.Dialect
 import skate.generator.InsertStatement
 import skate.generator.SelectStatement
 import skate.generator.UpdateStatement
@@ -98,11 +99,29 @@ inline fun <reified T : Any> Jdbi.queryRaw(
   }
 }
 
+/**
+ * Returns a copy of this statement with an inlined `LIMIT 1` when the underlying query has no explicit
+ * limit set, for a performance improvement when only the first row is needed.
+ *
+ * The statement is fully re-generated from the [SelectStatement.query] AST rather than string-patching
+ * [SelectStatement.sql].  The JDBI query path executes [SelectStatement.sql] directly, so the limit has
+ * to reach that string; regenerating (instead of appending) keeps clause ordering correct.  When no AST
+ * is present the statement is returned unchanged, since the limit cannot be applied safely.
+ */
+fun SelectStatement.limitOne(): SelectStatement =
+  if (query != null && query.limitNumber == null) {
+    Dialect.POSTGRESQL.generate(query.limit(1))
+  } else {
+    this
+  }
+
 inline fun <reified T : Any> SelectStatement.queryFirst(
   handle: Handle,
   timeoutSeconds: Int
 ): T? {
-  return query<T>(handle, timeoutSeconds).firstOrNull()
+  return limitOne()
+    .query<T>(handle, timeoutSeconds)
+    .firstOrNull()
 }
 
 fun InsertStatement<*>.execute(

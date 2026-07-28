@@ -103,7 +103,9 @@ inline fun <reified T : Any> SelectStatement.queryFirst(
   context: Database,
   timeoutSeconds: Int? = null
 ): T? {
-  return query<T>(context, timeoutSeconds).firstOrNull()
+  return limitOne()
+    .query<T>(context, timeoutSeconds)
+    .firstOrNull()
 }
 
 inline fun <reified T : Any, K> SelectStatement.queryMap(
